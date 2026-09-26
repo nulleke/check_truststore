@@ -256,7 +256,7 @@ jobs:
           echo ">>> Executing tests inside container..."
           docker exec py315_tester bash -c "
             echo '>>> Install dependencies'
-            dnf install -y gettext python3 pip
+            dnf install -y gettext python3 pip gcc gcc-c++ python3-devel cargo openssl-devel
             
             echo '>>> Install project'
             python3 -m pip install --quiet --upgrade pip
