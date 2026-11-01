@@ -81,7 +81,7 @@ A tool for system administrators and security engineers to audit certificate tru
 * **Dynamic Health Monitoring**: Visual status indicators (✅ Valid, ⏳ Expiring Soon, ❌ Invalid). The "Expiring Soon" alert is fully configurable via a custom threshold (default is 30 days).
 * **AIA Discovery & Chain Repair**: Automatically identifies and fetches missing intermediate or root issuers via the network to complete broken chains.
 * **Collision Intelligence**: Detects "Name Collisions" (👯) where different certificates share the same Common Name but have different cryptographic identities.
-* **Dual-Core Architecture**: Specifically optimized for **Pydantic v2** with a built-in **Zero-Dependency Fallback** for standard Python. This ensures full functionality on everything from legacy RHEL/CentOS systems to the latest Python 3.14 environments.
+* **Dual-Core Architecture**: Specifically optimized for **Pydantic v2** with a built-in **Zero-Dependency Fallback** for standard Python. This ensures full functionality on everything from legacy RHEL/CentOS systems to the latest Python 3.15 environments.
 * **Expiration Alerts**: Highlights certificates expiring within a 30-day threshold.
 * **Internationalization**: Ready for translation via `gettext`.
 * **🔐 Signature Verification**: Beyond just mapping IDs, the tool cryptographically verifies signatures (RSA/ECDSA) between certificates in the chain.
@@ -783,7 +783,7 @@ The tool checks the current system time against the certificate's validity windo
 
 ## 🧪 Reliability & CI/CD
 This project is rigorously tested via **GitLab CI** across a full matrix of Python versions. 
-* **Compatibility Matrix**: Automated tests run on every version from 3.6 to 3.14.
+* **Compatibility Matrix**: Automated tests run on every version from 3.6 to 3.15.
 * **Fallback Validation**: We explicitly test a "No-Pydantic" environment to guarantee that the core logic remains 100% functional even when third-party validation libraries are missing.
 * **Logic Verification**: All date-based logic is validated against current 2026 standards.
 
@@ -794,7 +794,7 @@ You can run the full compatibility suite locally using Podman to ensure your cha
 ```
 
 ## 📦 Requirements
-* **Python 3.6+**: (Fully tested from 3.6 up to 3.14)
+* **Python 3.6+**: (Fully tested from 3.6 up to 3.15)
 * **cryptography**: For X.509 parsing (compatible with legacy and UTC-aware versions).
 * **requests**: For AIA Discovery and fetching missing intermediate certificates.
 * **PyYAML**: For configuration management.
@@ -848,4 +848,4 @@ This program is free software: you can redistribute it and/or modify it under th
 This project is licensed under the **LGPL-3.0-or-later** - see the [LICENSE](LICENSE) file for details.
 
 ---
-**Status**: Version: 1.2.6 | Stable | **Logic validated for current system date**: Sep 10, 2026
+**Status**: Version: 1.2.7 | Development | **Logic validated for current system date**: Nov 1, 2026
