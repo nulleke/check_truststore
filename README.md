@@ -4,7 +4,7 @@
 [![License: LGPL v3](https://img.shields.io/badge/License-LGPLv3-blue.svg)](https://www.gnu.org/licenses/lgpl-3.0)
 [![Python: 3.6+](https://img.shields.io/badge/python-3.6+-green.svg)](https://www.python.org/)
 
-A tool for system administrators and security engineers to audit certificate truststores. This utility transforms flat certificate directories into logical hierarchies, making it easy to spot broken chains or expiring certificates.
+A specialized Python-based X.509 certificate validation engine for system administrators and security engineers. Unlike traditional Java keystore (JKS) utilities, this tool focuses purely on auditing standard OS-level truststores, flat PEM directories, and PKCS#7 bundles. It transforms flat certificate directories into logical, cryptographically verified hierarchies, making it easy to spot broken chains or expiring certificates without needing Java.
 
 ## 📌 Table of Contents
 
@@ -60,12 +60,16 @@ A tool for system administrators and security engineers to audit certificate tru
 - [⚖️ License](#️-license)
 
 ## ⚡ Quick Start (TL;DR)
-**Audit your truststores in seconds**:
+**Audit your Linux/macOS truststores and PEM chains in seconds**:
 1. **Install**: `pip install check-truststore`
-2. **Run Ad-hoc**: `check_truststore /path/to/certs/`
+2. **Run Ad-hoc (PEM/DER/P7B)**: `check_truststore /path/to/certs/`
 3. **Visualize**: `check_truststore /path/to/certs/ --format text --system --online -vvv` or `check_truststore https://example.com --system --online`
 
 *Supports **PEM**, **DER**, and **PKCS#7**. Works on macOS, and Linux. Windows in development*
+
+### 🛑 Note on Java Keystores
+**This is a native Python X.509 tool.** If you are looking to manage Java `.jks` (Java KeyStore) or `cacerts` files, this is not the tool for you. `check_truststore` is explicitly designed for modern Linux/UNIX environments relying on `.pem`, `.crt`, and `.p7b` formats.
+
 
 ## ✨ Features
 
