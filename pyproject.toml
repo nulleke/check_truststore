@@ -12,6 +12,22 @@ license = {text = "LGPL-3.0-or-later"}
 authors = [{name = "Serge van Thillo", email = "nulleke76@gmail.com"}]
 keywords = ["ssl", "x509", "pki", "certificate", "truststore", "audit", "jinja2"]
 
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: System Administrators",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: GNU Lesser General Public License v3 or later (LGPLv3+)",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Topic :: Security :: Cryptography",
+    "Topic :: System :: Systems Administration",
+    "Topic :: System :: Monitoring",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.6",
+    "Programming Language :: Python :: 3.12"
+]
+
 dependencies = [
     "cryptography < 3.5; python_version <= '3.6'",
     "cryptography >= 3.5; python_version > '3.6'",
