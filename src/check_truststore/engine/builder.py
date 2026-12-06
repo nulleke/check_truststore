@@ -163,6 +163,16 @@ class TrustChainBuilder:
         # Avoid overwriting user certs with system certs during analysis
         if cert_id in self.cert_data:
             existing = self.cert_data[cert_id]
+            if is_blacklisted and not existing.is_blacklisted:
+                existing.is_blacklisted = True
+                existing.is_valid = False
+                existing.add_finding(PolicyFinding(
+                    level="ERROR",
+                    code="OS_BLACKLISTED",
+                    label="REVOKED",
+                    message=N_("This certificate is explicitly untrusted by the Operating System (Blacklisted)."),
+                    code_int=3
+                ))
             if is_system_cert and not existing.is_system_cert:
                 return
             if not is_system_cert and existing.is_system_cert:
@@ -249,7 +259,7 @@ class TrustChainBuilder:
                 message=N_("This certificate is explicitly untrusted by the Operating System (Blacklisted)."),
                 code_int=3
             ))
-            cert_obj.isValid = False
+            cert_obj.is_valid = False
 
         if cert_obj.is_expiring_soon and cert_obj.is_valid:
             cert_obj.add_finding(PolicyFinding(
@@ -319,7 +329,7 @@ class TrustChainBuilder:
         relevant_skis: Set[str] = set()
         for ski in target_skis:
             curr: Optional[str] = ski
-            while curr and curr in self.cert_data:
+            while curr and curr in self.cert_data and curr not in relevant_skis:
                 relevant_skis.add(curr)
                 curr = self.parent_map.get(curr)
 
@@ -365,7 +375,7 @@ class TrustChainBuilder:
 
         for ski in target_skis:
             curr: Optional[str] = ski
-            while curr and curr in self.cert_data:
+            while curr and curr in self.cert_data and curr not in relevant_skis:
                 relevant_skis.add(curr)
                 curr = self.parent_map.get(curr)
 
@@ -462,7 +472,7 @@ class TrustChainBuilder:
         relevant_skis: Set[str] = set()
         for ski in target_skis:
             curr: Optional[str] = ski
-            while curr and curr in self.cert_data:
+            while curr and curr in self.cert_data and curr not in relevant_skis:
                 relevant_skis.add(curr)
                 curr = self.parent_map.get(curr)
 
@@ -580,9 +590,12 @@ class TrustChainBuilder:
 
                     cert_info.add_finding(finding)
 
-                cert_info.signature_valid = not any(f.code == "SIG_INVALID" for f in findings)
+                if issuer_raw is not None:
+                    cert_info.signature_valid = not any(f.code == "SIG_INVALID" for f in findings)
+                else:
+                    cert_info.signature_valid = None
 
-                if resolver and not is_root and cert_info.signature_valid:
+                if resolver and not is_root and issuer_raw is not None and cert_info.signature_valid:
                     status: str = resolver.check_ocsp_status(raw_cert, issuer_raw, provided_urls=cert_info.aia_ocsp_urls)
                     cert_info.ocsp_status = status
 

@@ -9,6 +9,7 @@ import ssl
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
+from urllib.parse import urlparse
 
 from check_truststore.engine import ERROR, INFO, CertificateRepository, _
 from check_truststore.providers.base import BaseInputProvider, TrustStoreGroup
@@ -54,14 +55,13 @@ class HttpsInputProvider(BaseInputProvider):
         url_list: List[str] = [urls] if isinstance(urls, str) else urls
 
         for url in url_list:
-            hostname: str = url.replace("https://", "").replace("http://", "").split('/')[0].split(':')[0]
-            port: int = 443
-
-            if ":" in url.replace("https://", "").replace("http://", "").split('/')[0]:
-                try:
-                    port = int(url.split(':')[-1].split('/')[0])
-                except ValueError:
-                    pass
+            normalized = url if "://" in url else f"https://{url}"
+            parsed = urlparse(normalized)
+            hostname: str = parsed.hostname or ""
+            try:
+                port: int = parsed.port or 443
+            except ValueError:
+                port = 443
 
             self.targets_to_fetch.append({"hostname": hostname, "port": port})
 

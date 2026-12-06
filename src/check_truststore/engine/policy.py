@@ -226,27 +226,28 @@ class PolicyEngine:
         Returns:
             True if the signature is valid, False otherwise.
         """
-        hash_algo = cert_to_check.signature_hash_algorithm
-
-        if hash_algo is None:
-            return False
-
         try:
             issuer_public_key = issuer_cert.public_key()
             signature = cert_to_check.signature
             data = cert_to_check.tbs_certificate_bytes
+            hash_algo = cert_to_check.signature_hash_algorithm
 
             if isinstance(issuer_public_key, rsa.RSAPublicKey):
+                if hash_algo is None:
+                    return False
                 issuer_public_key.verify(
                     signature, data, rsa_padding.PKCS1v15(), hash_algo
                 )
                 return True
 
             elif isinstance(issuer_public_key, ec.EllipticCurvePublicKey):
+                if hash_algo is None:
+                    return False
                 issuer_public_key.verify(signature, data, ec.ECDSA(hash_algo))
                 return True
 
             else:
+                # Ed25519 / Ed448 do not use a separate signature_hash_algorithm
                 issuer_public_key.verify(signature, data)
                 return True
 
@@ -682,17 +683,17 @@ class PolicyEngine:
                     code_int=2
                 ))
 
-                for name in san_dns:
-                    if "." not in name:
-                        level = "INFO" if is_internal else "WARNING"
-                        findings.append(PolicyFinding(
-                            level=level,
-                            code="NON_FQDN_SAN",
-                            label="POLICY_VIOLATION",
-                            message=N_("SAN contains a non-FQDN '{name}', which is disallowed for public certificates."),
-                            params={"name": name},
-                            code_int=0 if is_internal else 2
-                        ))
+            for name in san_dns:
+                if "." not in name:
+                    level = "INFO" if is_internal else "WARNING"
+                    findings.append(PolicyFinding(
+                        level=level,
+                        code="NON_FQDN_SAN",
+                        label="POLICY_VIOLATION",
+                        message=N_("SAN contains a non-FQDN '{name}', which is disallowed for public certificates."),
+                        params={"name": name},
+                        code_int=0 if is_internal else 2
+                    ))
         else:
             findings.append(PolicyFinding(
                 level="WARNING",
@@ -805,21 +806,27 @@ class PolicyEngine:
         try:
             san = cert.extensions.get_extension_for_oid(ExtensionOID.SUBJECT_ALTERNATIVE_NAME)
             dns_names = [name.lower() for name in san.value.get_values_for_type(x509.DNSName)]
+            ip_names = [str(ip).lower() for ip in san.value.get_values_for_type(x509.IPAddress)]
         except Exception:
             dns_names = []
+            ip_names = []
 
-        for pattern in dns_names:
-            if self._dns_name_match(pattern, target_host_lower):
-                matched = True
-                break
+        if target_host_lower in ip_names:
+            matched = True
+        else:
+            for pattern in dns_names:
+                if self._dns_name_match(pattern, target_host_lower):
+                    matched = True
+                    break
 
         if not matched:
+            all_names = dns_names + ip_names
             findings.append(PolicyFinding(
                 level="ERROR",
                 code="HOSTNAME_MISMATCH",
                 label="INVALID",
                 message=N_("Hostname mismatch: Certificate is valid for '{names}', but you connected to '{target}'."),
-                params={"names": ", ".join(dns_names), "target": target_host_lower},
+                params={"names": ", ".join(all_names), "target": target_host_lower},
                 code_int=4
             ))
         return findings
@@ -902,6 +909,9 @@ class PolicyEngine:
         try:
             nc_ext = issuer.extensions.get_extension_for_oid(ExtensionOID.NAME_CONSTRAINTS)
             constraints = nc_ext.value
+
+            if present_oids is None:
+                present_oids = {ext.oid for ext in cert.extensions}
 
             cert_names = []
             if ExtensionOID.SUBJECT_ALTERNATIVE_NAME in present_oids:

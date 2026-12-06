@@ -52,8 +52,9 @@ def setup_utf8_output() -> None:
     Crucial for older Python 3.6 environments and containers (e.g., Podman/Docker)
     to prevent 'UnicodeEncodeError' when printing emojis or special symbols.
     """
-    if sys.stdout.encoding is None or sys.stdout.encoding.lower() != 'utf-8' and hasattr(sys.stdout, 'buffer'):
+    if (sys.stdout.encoding is None or sys.stdout.encoding.lower() != 'utf-8') and hasattr(sys.stdout, 'buffer'):
         sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
+    if (sys.stderr.encoding is None or sys.stderr.encoding.lower() != 'utf-8') and hasattr(sys.stderr, 'buffer'):
         sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8', errors='replace')
 
 def get_version_string():
@@ -78,6 +79,7 @@ def get_version_string():
 
 def main() -> None:
     setup_utf8_output()
+    args = None
     try:
         _("ERROR")
         _("WARNING")
@@ -284,7 +286,7 @@ def main() -> None:
         sys.exit(130)
     except Exception as e:
         ERROR.log(_("An unexpected error occurred"), str(e))
-        if args.debug:
+        if args and args.debug:
             import traceback
             traceback.print_exc()
         sys.exit(1)

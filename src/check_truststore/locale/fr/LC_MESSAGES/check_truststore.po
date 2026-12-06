@@ -4,9 +4,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: check_truststore 1.2.6\n"
+"Project-Id-Version: check_truststore 1.2.7\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-10 08:26+0200\n"
+"POT-Creation-Date: 2026-12-06 09:55+0100\n"
 "PO-Revision-Date: 2026-05-07 14:35+0200\n"
 "Last-Translator: Assistant\n"
 "Language-Team: fr\n"
@@ -252,9 +252,11 @@ msgstr "Exportation"
 msgid "Used OpenSSL CLI fallback to generate real PKCS#7 bundle"
 msgstr "Fallback CLI OpenSSL utilisé pour générer un vrai bundle PKCS#7"
 
+#, python-brace-format
 msgid "OpenSSL CLI fallback failed, using raw PEM list: {}"
 msgstr "Échec du fallback CLI OpenSSL, utilisation de la liste PEM brute : {}"
 
+#, python-brace-format
 msgid "Trust bundle exported successfully to {}"
 msgstr "Bundle de confiance exporté avec succès vers {}"
 
@@ -489,6 +491,7 @@ msgstr "Format JSON inconnu ou structure malformée."
 msgid "Unnamed Store"
 msgstr "Magasin sans nom"
 
+#, python-brace-format
 msgid "Certificate not found in {}"
 msgstr "Certificat introuvable dans {}"
 
@@ -562,6 +565,7 @@ msgstr "Utilisation"
 msgid "ALT"
 msgstr "ALT"
 
+#, python-brace-format
 msgid "Unknown format: {}"
 msgstr "Format inconnu : {}"
 

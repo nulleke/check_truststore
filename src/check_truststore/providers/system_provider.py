@@ -105,6 +105,7 @@ class SystemInputProvider(BaseInputProvider):
         Returns:
             List[TrustStoreGroup]: Group wrapper containing discovered system bundle paths.
         """
+        groups: List[TrustStoreGroup] = []
         paths: List[Path] = []
 
         if os_type == "Linux":
@@ -121,10 +122,22 @@ class SystemInputProvider(BaseInputProvider):
                     paths.append(path_obj)
                     break
 
+            blacklist_dir = Path("/etc/pki/ca-trust/source/blacklist")
+            if blacklist_dir.exists() and blacklist_dir.is_dir():
+                blacklist_files = [
+                    f for f in blacklist_dir.iterdir()
+                    if f.is_file() and f.suffix.lower() in (".crt", ".pem", ".cer", ".der", ".p11-kit")
+                ]
+                if blacklist_files:
+                    groups.append(
+                        TrustStoreGroup(name="Linux-Untrusted-Certificates", targets=blacklist_files)
+                    )
+
         elif os_type == "Darwin": # macOS
             common_mac_paths: List[str] = [
                 "/etc/ssl/cert.pem",
                 "/usr/local/etc/openssl@3/cert.pem", # Homebrew OpenSSL 3
+                "/opt/homebrew/etc/openssl@3/cert.pem", # Homebrew OpenSSL 3 (Apple Silicon)
             ]
             for p_str in common_mac_paths:
                 p = Path(p_str)
@@ -132,6 +145,6 @@ class SystemInputProvider(BaseInputProvider):
                     paths.append(p)
 
         if paths:
-            return [TrustStoreGroup(name=f"{os_type}-System-Store", targets=paths)]
+            groups.insert(0, TrustStoreGroup(name=f"{os_type}-System-Store", targets=paths))
 
-        return []
+        return groups

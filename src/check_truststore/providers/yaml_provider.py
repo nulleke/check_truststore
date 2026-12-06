@@ -185,12 +185,12 @@ class YamlInputProvider(BaseInputProvider):
         default_ext: str = data.get("certificate_file_extension", ".crt")
         groups: List[TrustStoreGroup] = []
 
-        for i, store in enumerate(data.get("truststores", []), 1):
+        for i, store in enumerate(data.get("truststores") or [], 1):
             name: str = store.get("name", f"{_('Unnamed Store')} {i}")
             source_dir: Path = self._resolve_source_dir(store.get("cert_src_dir", "."), yaml_dir)
 
             group_targets: List[Path] = []
-            for link in store.get("cert_chain", []):
+            for link in store.get("cert_chain") or []:
                 cert_name: Optional[str] = link.get("link") if isinstance(link, dict) else link
                 if not cert_name:
                     continue

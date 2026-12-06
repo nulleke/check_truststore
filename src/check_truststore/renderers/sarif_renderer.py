@@ -103,7 +103,8 @@ class SarifRenderer(BaseRenderer):
 
         params: Dict[str, Any] = audit.get("params", {}).copy()
         if "{issuer}" in audit['message'] and "issuer" not in params:
-            parent = getattr(cert, "parent", None)
+            parents = getattr(cert, "parents", [])
+            parent = parents[0] if parents else None
             params["issuer"] = getattr(parent, "common_name", "Unknown Issuer") if parent else "Unknown Issuer"
         try:
             message_text: str = audit['message'].format(**params)
@@ -159,6 +160,12 @@ class SarifRenderer(BaseRenderer):
             "SIG_INVALID": "error",
             "PARENT_NOT_A_CA": "error",
             "NO_TRUST": "error",
+            "UNTRUSTED": "error",
+            "CYCLE": "error",
+            "CIRCULAR_PATH": "error",
+            "CHAIN_TOO_DEEP": "error",
+            "CHAIN_BROKEN": "error",
+            "OS_BLACKLISTED": "error",
         }
         return mapping.get(label, "warning")
 

@@ -9,11 +9,19 @@ Optimized for lazy registration to ensure group isolation.
 """
 
 import re
-import xml.etree.ElementTree as ET
+
+try:
+    import defusedxml.ElementTree as ET
+except ImportError:
+    import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
-from check_truststore.engine import CertificateRepository
+from cryptography import x509
+from cryptography.hazmat.backends import default_backend
+from cryptography.hazmat.primitives import serialization
+
+from check_truststore.engine import Certificate, CertificateRepository
 from check_truststore.providers.base import BaseInputProvider, TrustStoreGroup
 
 
@@ -78,7 +86,7 @@ class XmlInputProvider(BaseInputProvider):
                 if not isinstance(xml_data, str):
                     return None
 
-                start_match: Optional[re.Match[str]] = re.search(r'<(?:[a-zA-Z0-9_]+:)?nmaprun', xml_data)
+                start_match: Optional[Any] = re.search(r'<(?:[a-zA-Z0-9_]+:)?nmaprun', xml_data)
                 if start_match:
                     xml_data = xml_data[start_match.start():]
 
@@ -148,6 +156,25 @@ class XmlInputProvider(BaseInputProvider):
                                 pem_clean.encode(),
                                 source_path=source_info
                             )
+
+                            if not temp_certs:
+                                try:
+                                    parsed = x509.load_pem_x509_certificate(
+                                        pem_clean.encode(), default_backend()
+                                    )
+                                    fp = Certificate.calculate_fingerprint(
+                                        parsed.public_bytes(serialization.Encoding.DER)
+                                    )
+                                    existing = self.repository.get_cert_by_fingerprint(fp)
+                                    if existing:
+                                        temp_certs.append({
+                                            "cert": existing,
+                                            "path": source_info,
+                                            "hash": fp,
+                                            "is_system_cert": False,
+                                        })
+                                except Exception:
+                                    pass
 
                             if temp_certs:
                                 groups.append(TrustStoreGroup(
