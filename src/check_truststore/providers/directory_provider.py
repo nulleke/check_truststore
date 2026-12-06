@@ -87,7 +87,7 @@ class DirectoryInputProvider(BaseInputProvider):
         for parent_dir in sorted(grouped_files.keys()):
             files: List[Path] = sorted(grouped_files[parent_dir])
             if parent_dir == self.folder_path:
-                group_name: str = parent_dir.name
+                group_name: str = parent_dir.resolve().name
             else:
                 try:
                     group_name = str(parent_dir.relative_to(self.folder_path.parent))

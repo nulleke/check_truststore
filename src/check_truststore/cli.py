@@ -66,7 +66,7 @@ def get_version_string():
         try:
             os_info = platform.freedesktop_os_release()
             os_pretty = os_info.get("PRETTY_NAME", "Linux")
-        except AttributeError:
+        except (AttributeError, OSError):
             os_pretty = f"Linux ({platform.release()})"
     else:
         os_pretty = f"{os_name} {platform.release()}"

@@ -11,7 +11,7 @@ import json
 from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Set, Union
 
-from check_truststore.engine import CYCLE_NODE_ID, ORPHAN_NODE_ID
+from check_truststore.engine import CYCLE_NODE_ID, DEPTH_LIMIT_NODE_ID, ORPHAN_NODE_ID
 
 from .base import BaseRenderer
 
@@ -99,8 +99,11 @@ class ZabbixRenderer(BaseRenderer):
 
             children: List[Any] = self._get_val(node, "children") or []
 
-            if cn in [ORPHAN_NODE_ID, CYCLE_NODE_ID] or not fp:
+            if cn in [ORPHAN_NODE_ID, CYCLE_NODE_ID, DEPTH_LIMIT_NODE_ID] or not fp:
                 self._collect_and_deduplicate(children, target_host, group_name, depth + 1, processed_fps, cert_registry)
+                continue
+
+            if fp in processed_fps:
                 continue
 
             processed_fps.add(fp)
@@ -145,10 +148,15 @@ class ZabbixRenderer(BaseRenderer):
 
             if isinstance(expiry_dt, str) and expiry_dt and expiry_dt != "1970-01-01":
                 try:
-                    clean_date = expiry_dt.replace("Z", "+00:00")
-                    expiry_dt = datetime.fromisoformat(clean_date)
+                    clean_date = expiry_dt.replace(" ", "T").replace("Z", "").split(".")[0]
+                    if "+" in clean_date:
+                        clean_date = clean_date.split("+")[0]
+                    expiry_dt = datetime.strptime(clean_date, "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
                 except ValueError:
-                    pass
+                    try:
+                        expiry_dt = datetime.strptime(clean_date[:10], "%Y-%m-%d").replace(tzinfo=timezone.utc)
+                    except ValueError:
+                        pass
 
             if isinstance(expiry_dt, date) and not isinstance(expiry_dt, datetime):
                 expiry_dt = datetime(expiry_dt.year, expiry_dt.month, expiry_dt.day, tzinfo=timezone.utc)

@@ -37,6 +37,9 @@ class SarifRenderer(BaseRenderer):
             A formatted JSON string compliant with the SARIF 2.1.0 specification.
         """
         try:
+            if hasattr(self, "_rendered_fingerprints"):
+                self._rendered_fingerprints.clear()
+
             groups: List[Any] = tree_data if isinstance(tree_data, list) else [tree_data]
             results: List[Dict[str, Any]] = []
             processed_fingerprints: Set[str] = set()

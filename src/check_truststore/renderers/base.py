@@ -67,8 +67,11 @@ class BaseRenderer(ABC):
             return "1970-01-01T00:00:00Z"
 
         if isinstance(dt, (datetime, date)):
-            if isinstance(dt, datetime) and dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
+            if isinstance(dt, datetime):
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+            else:
+                dt = datetime(dt.year, dt.month, dt.day, tzinfo=timezone.utc)
 
             return dt.isoformat().replace("+00:00", "Z").split('.')[0].replace("Z", "") + "Z"
 
