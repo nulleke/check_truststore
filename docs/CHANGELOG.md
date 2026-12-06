@@ -2,6 +2,49 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.2.8] - 2026-12-06 (Stable)
+
+### 🚀 Highlights
+*   **Cross-Version Reliability (Python 3.6–3.14)**: Resolved multiple edge cases across the engine, providers, and renderers—including Python 3.6 compatibility fixes in the Zabbix renderer and XML provider—ensuring 100% identical JSON and status output across all supported Python versions.
+*   **Hardened Validation & Cycle Safety**: Strengthened cryptographic verification (including Ed25519/Ed448 and IP SAN matching), added recursion guards against circular chains, and introduced native Linux OS blacklist support.
+*   **Automated End-to-End CI Audit**: Overhauled the Gitea CI pipeline with dynamic OpenSSL test fixture generation, a dedicated Python 3.6 Slim container job, and automated cross-version output diffing.
+
+### Added
+*   **Linux OS Blacklist Support**: `SystemInputProvider` now automatically scans `/etc/pki/ca-trust/source/blacklist` on Linux systems and flags matching certificates as `OS_BLACKLISTED`.
+*   **macOS Apple Silicon Support**: Added `/opt/homebrew/etc/openssl@3/cert.pem` to the default macOS system truststore search paths.
+*   **IP Address SAN Matching**: `PolicyEngine` now validates `x509.IPAddress` Subject Alternative Names alongside DNS names during hostname verification.
+*   **Failed DNS Host Caching**: `NetworkResolver` now caches unresolvable hostnames per run to prevent redundant lookups and duplicate warning logs.
+*   **Hardened XML Parsing**: Added optional `defusedxml` support in `XmlInputProvider` with a safe fallback to the standard library.
+*   **Raw DER Fallback**: `CertificateRepository` and `SingleFileInputProvider` now fall back to binary DER parsing when no PEM or PKCS#7 headers are detected.
+
+### Changed
+*   **Repository URL**: Updated the Enterprise Linux repository URL in `README.md` to `https://repo.pneumanet.nl/thillo-rhel.repo`.
+*   **Documentation**: Clarified that `check_truststore` is a native Python X.509 tool for PEM, DER, and PKCS#7 formats (and not for Java `.jks` keystores) and updated PyPI classifiers in `pyproject.toml`.
+*   **Build Compatibility**: Pinned `setuptools>=61.0,<77` in `pyproject.toml` to maintain seamless builds across legacy Python 3.6/3.7 and modern Python 3.14 environments.
+*   **IPv6 Network & URL Support**: Switched DNS pre-checks in `NetworkResolver` to `socket.getaddrinfo()` and URL parsing in `HttpsInputProvider` to `urllib.parse.urlparse`.
+
+### Fixed
+*   **Engine & Validation**:
+    *   Fixed Ed25519/Ed448 signature verification in `PolicyEngine` where `signature_hash_algorithm` is `None`.
+    *   Fixed an indentation bug in `PolicyEngine` that prevented `NON_FQDN_SAN` findings from being reported when the CN matched a SAN.
+    *   Fixed `signature_valid` being incorrectly set to `True` for orphan certificates without a resolved issuer.
+    *   Fixed OS blacklist propagation for user-loaded certificates and corrected the `isValid` attribute typo in `TrustChainBuilder`.
+    *   Added recursion and cycle guards in `models.py` (`get_audit_status`) and `builder.py` traversal loops.
+    *   Fixed an off-by-one error on `MAX_CERTS_PER_RUN` in `CertificateRepository`.
+    *   Sanitized exported PKCS#7 bundle filenames and ensured temporary OpenSSL fallback files are always cleaned up in `TrustStoreAnalyzer`.
+    *   Handled missing `full_name` entries and optional `next_update` fields in CRL processing, and fixed CRL checks being skipped under `--no-cache`.
+*   **Providers**:
+    *   Fixed stdin auto-detection for `BEGIN TRUSTED CERTIFICATE` and `BEGIN PKCS7` blocks.
+    *   Fixed `null` list handling in JSON/YAML providers, `bytes` decoding in `YamlInputProvider`, and `.` directory naming in `DirectoryInputProvider`.
+    *   Fixed Python 3.6 typing compatibility (`re.Match`) and duplicate certificate lookups in `XmlInputProvider`.
+*   **Renderers**:
+    *   Replaced `datetime.fromisoformat()` with `strptime` in `ZabbixRenderer` for Python 3.6 compatibility, added cycle protection, and skipped `DEPTH_LIMIT_NODE_ID`.
+    *   Added proper label escaping in `PrometheusRenderer` and HTML/quote escaping in `GraphvizRenderer`.
+    *   Cleared cached fingerprints between runs in `SarifRenderer`, fixed parent issuer lookup, and mapped all error status labels.
+    *   Fixed `format_iso()` in `BaseRenderer` for `datetime.date` objects.
+*   **CLI**:
+    *   Fixed operator precedence in `setup_utf8_output()`, guarded `args` before parsing in the global exception handler, and caught `OSError` when `/etc/os-release` is absent in minimal containers.
+
 ## [v1.2.6] - 2026-09-10 (Stable)
 
 ### 🚀 Highlights
