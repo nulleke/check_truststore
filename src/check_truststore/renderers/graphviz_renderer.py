@@ -8,6 +8,7 @@ Optimized for visualizing Directed Acyclic Graphs (DAG), specifically
 useful for cross-signed certificates and complex trust paths.
 """
 
+import html
 from typing import Any, Dict, List, Optional, Set, Union
 
 from .base import BaseRenderer
@@ -60,9 +61,10 @@ class GraphvizRenderer(BaseRenderer):
         for i, group in enumerate(groups):
             # Resolve the visual label for the cluster/subgraph
             group_name: str = getattr(group, "group_name", getattr(group, "name", f"Group_{i}"))
+            safe_group_name: str = str(group_name).replace("\\", "\\\\").replace('"', '\\"')
 
             dot_lines.append(f'  subgraph "cluster_{i}" {{')
-            dot_lines.append(f'    label="{group_name}";')
+            dot_lines.append(f'    label="{safe_group_name}";')
             dot_lines.append('    style="dashed"; color="#aaaaaa"; fontcolor="#444444"; fontsize=12; labelloc="t";')
 
             # Clear visited state per group to allow shared certificates
@@ -208,15 +210,17 @@ class GraphvizRenderer(BaseRenderer):
             expiry_str = str(expiry).split(' ')[0]
 
         # Build HTML table for the node label
+        safe_cn: str = html.escape(str(cn))
         label: str = '<table border="0" cellborder="0" cellspacing="2" cellpadding="2">'
-        label += f'<tr><td><b>{cn}</b></td></tr>'
+        label += f'<tr><td><b>{safe_cn}</b></td></tr>'
         label += f'<tr><td><font point-size="9" color="#666666">{algo} {bits if bits else ""}</font></td></tr>'
         label += f'<tr><td><font point-size="9" color="#666666">Expires: {expiry_str}</font></td></tr>'
 
         # Highlight critical errors if they exist
         for f in findings:
             if getattr(f, "level", "") == "ERROR":
-                label += f'<tr><td><font color="#dc3545" point-size="8"><b>{getattr(f, "label", "ERROR")}</b></font></td></tr>'
+                safe_label: str = html.escape(str(getattr(f, "label", "ERROR")))
+                label += f'<tr><td><font color="#dc3545" point-size="8"><b>{safe_label}</b></font></td></tr>'
                 break
 
         label += '</table>'

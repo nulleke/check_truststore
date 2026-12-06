@@ -10,7 +10,7 @@ format, enabling native time-series tracking of trust store health.
 from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Set, Union
 
-from check_truststore.engine import CYCLE_NODE_ID, ORPHAN_NODE_ID
+from check_truststore.engine import CYCLE_NODE_ID, DEPTH_LIMIT_NODE_ID, ORPHAN_NODE_ID
 
 from .base import BaseRenderer
 
@@ -22,6 +22,10 @@ class PrometheusRenderer(BaseRenderer):
     This renderer converts internal certificate tree structures into time-series
     metrics, allowing integration with monitoring stacks like Prometheus/Grafana.
     """
+
+    @staticmethod
+    def _escape_label(val: Any) -> str:
+         return str(val).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
 
     def _get_val(self, obj: Any, key: str, default: Any = None) -> Any:
         """Safely retrieves a value from an object attribute or dictionary key.
@@ -113,7 +117,7 @@ class PrometheusRenderer(BaseRenderer):
             cn: str = self._get_val(node, "common_name") or "Unknown"
             serial: str = str(self._get_val(node, "serial_number") or "N/A")
 
-            if cn in [ORPHAN_NODE_ID, CYCLE_NODE_ID] or not fp:
+            if cn in [ORPHAN_NODE_ID, CYCLE_NODE_ID, DEPTH_LIMIT_NODE_ID] or not fp:
                 self._traverse_and_render_metrics(self._get_val(node, "children", []), target, provider, port, processed_fps, lines)
                 continue
 
@@ -121,21 +125,23 @@ class PrometheusRenderer(BaseRenderer):
                 continue
             processed_fps.add(fp)
 
-            clean_cn = str(cn).replace("\"", "")
-            clean_serial = str(serial).replace("\"", "")
+            clean_target = self._escape_label(target)
+            clean_cn = self._escape_label(cn)
+            clean_serial = self._escape_label(serial)
+            clean_fp = self._escape_label(fp)
 
             label_parts: List[str] = [
-                f'group="{target}"',
+                f'group="{clean_target}"',
                 f'common_name="{clean_cn}"',
                 f'serial="{clean_serial}"',
-                f'fingerprint="{fp}"'
+                f'fingerprint="{clean_fp}"'
             ]
 
             if provider:
-                label_parts.append(f'provider="{provider}"')
+                label_parts.append(f'provider="{self._escape_label(provider)}"')
 
             if port:
-                label_parts.append(f'port="{port}"')
+                label_parts.append(f'port="{self._escape_label(port)}"')
 
             labels: str = ",".join(label_parts)
 

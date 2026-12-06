@@ -9,6 +9,7 @@ trust store groups and generate finalized analysis models.
 """
 
 import os
+import re
 import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -63,6 +64,9 @@ class TrustStoreAnalyzer:
         Returns:
             A list of fully populated CertificateGroup models enclosing the finalized trees.
         """
+        if not self.groups:
+            return []
+
         analysis_results: List[CertificateGroup] = []
         system_fingerprints: Set[str] = set()
         system_pool: List[Dict[str, Any]] = []
@@ -219,6 +223,8 @@ class TrustStoreAnalyzer:
 
             if not p7_data:
                 pem_sequence: bytes = b"".join([c.public_bytes(serialization.Encoding.PEM) for c in raw_certs])
+                tmp_in_name: Optional[str] = None
+                tmp_out_name: Optional[str] = None
                 try:
                     with tempfile.NamedTemporaryFile(delete=False, suffix=".pem") as tmp_in:
                         tmp_in.write(pem_sequence)
@@ -233,12 +239,6 @@ class TrustStoreAnalyzer:
                     with open(tmp_out_name, "rb") as f:
                         p7_data = f.read()
 
-                    try:
-                        os.unlink(tmp_in_name)
-                        os.unlink(tmp_out_name)
-                    except Exception:
-                        pass
-
                     if self.debug:
                         INFO.log(f"[{group.group_name}] " + _("Export"), _("Used OpenSSL CLI fallback to generate real PKCS#7 bundle"))
 
@@ -247,10 +247,18 @@ class TrustStoreAnalyzer:
                         WARNING.log(f"[{group.group_name}] " + _("Export"), _("OpenSSL CLI fallback failed, using raw PEM list: {}").format(str(e)))
                     p7_data = pem_sequence
 
+                finally:
+                    for tmp_file in (tmp_in_name, tmp_out_name):
+                        if tmp_file and os.path.exists(tmp_file):
+                            try:
+                                os.unlink(tmp_file)
+                            except OSError:
+                                 pass
+
             if not p7_data:
                 return None
 
-            safe_name: str = group.group_name.replace(".", "_").replace(" ", "_")
+            safe_name: str = re.sub(r"[^a-zA-Z0-9_-]", "_", group.group_name)
             file_path: Path = out_path / f"{safe_name}{file_suffix}_bundle.p7b"
 
             with open(file_path, "wb") as f:

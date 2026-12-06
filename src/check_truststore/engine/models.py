@@ -9,7 +9,7 @@ for orphans and circular references.
 """
 
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Set, Union
 
 from .logging import Icons
 from .policy import PolicyFinding
@@ -66,7 +66,7 @@ class _BaseUniversal:
                 data.update(special)
         return data
 
-    def get_audit_status(self) -> Dict[str, Any]:
+    def get_audit_status(self, _visited: Optional[Set[str]] = None) -> Dict[str, Any]:
         """
         Evaluates the end-to-end trust state and computes the single source of truth status.
 
@@ -121,10 +121,17 @@ class _BaseUniversal:
         if getattr(self, "signature_valid", None) is False:
             return {"code": 4, "label": "SIG_INVALID", "message": "Cryptographic signature is invalid.", "level": "error"}
 
+        if _visited is None:
+            _visited = set()
+        node_fp = self.fingerprint
+        if node_fp in _visited:
+            return {"code": 3, "label": "CIRCULAR_PATH", "message": "Part of a circular trust chain.", "level": "error"}
+        _visited.add(node_fp)
+
         chain_warning = False
 
         for parent in getattr(self, "parents", []):
-            p_audit = parent.get_audit_status()
+            p_audit = parent.get_audit_status(_visited=_visited.copy())
             if p_audit["level"] == "error":
                 return {
                     "code": 3,
@@ -345,7 +352,8 @@ if PYDANTIC_AVAILABLE:
                 key=lambda x: (
                     sort_weight(x),
                     getattr(x, "common_name", "").lower(),
-                    getattr(x, "serial_number", "").lower()
+                    getattr(x, "serial_number", "").lower(),
+                    x.fingerprint.lower(),
                 ),
             )
 
@@ -780,10 +788,8 @@ else:
                 "isValid": getattr(self, "is_valid", False),
                 "isExpiringSoon": getattr(self, "is_expiring_soon", False),
                 "expiryDate": self.expiry_date.isoformat().replace("+00:00", "Z") if isinstance(getattr(self, "expiry_date", None), datetime) else "1970-01-01",
-                "signatureValid": getattr(self, "signature_valid", None),
                 "isSystemCert": getattr(self, "is_system_cert", False),
                 "isBlacklisted": getattr(self, "is_blacklisted", False),
-                "isAiaCert": getattr(self, "is_aia_cert", False),
                 "auditStatus": self.get_audit_status(),
                 "publicKeyInfo": getattr(self, "public_key_info", {}),
                 "signatureAlgorithm": getattr(self, "signature_algorithm", None),
@@ -792,9 +798,6 @@ else:
                     "ocsp": getattr(self, "aia_ocsp_urls", [])
                 },
                 "findings": [f.model_dump() if hasattr(f, "model_dump") else str(f) for f in self.findings],
-                "sha256Hash": getattr(self, "sha256_hash", ""),
-                "ocspStatus": getattr(self, "ocsp_status", "UNKNOWN"),
-                "certId": getattr(self, "cert_id", ""),
             }
 
             if getattr(self, "is_in_circular_group", False):

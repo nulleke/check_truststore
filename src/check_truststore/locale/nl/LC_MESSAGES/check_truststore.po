@@ -5,9 +5,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: check_truststore 1.2.6\n"
+"Project-Id-Version: check_truststore 1.2.7\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-10 08:26+0200\n"
+"POT-Creation-Date: 2026-12-06 09:55+0100\n"
 "PO-Revision-Date: 2026-04-13 11:08+0200\n"
 "Last-Translator: Serge van Thillo <nulleke76@gmail.com>\n"
 "Language-Team: Dutch <vertaling@vrijschrift.org>\n"
@@ -253,9 +253,11 @@ msgstr "Export"
 msgid "Used OpenSSL CLI fallback to generate real PKCS#7 bundle"
 msgstr "OpenSSL CLI-fallback gebruikt om een echte PKCS#7-bundel te genereren"
 
+#, python-brace-format
 msgid "OpenSSL CLI fallback failed, using raw PEM list: {}"
 msgstr "OpenSSL CLI-fallback mislukt, ruwe PEM-lijst wordt gebruikt: {}"
 
+#, python-brace-format
 msgid "Trust bundle exported successfully to {}"
 msgstr "Vertrouwensbundel succesvol geëxporteerd naar {}"
 
@@ -485,6 +487,7 @@ msgstr "Onbekend JSON-formaat of ongeldige structuur."
 msgid "Unnamed Store"
 msgstr "Naamloze store"
 
+#, python-brace-format
 msgid "Certificate not found in {}"
 msgstr "Certificaat niet gevonden in {}"
 
@@ -558,6 +561,7 @@ msgstr "Gebruik"
 msgid "ALT"
 msgstr "ALT"
 
+#, python-brace-format
 msgid "Unknown format: {}"
 msgstr "Onbekend formaat: {}"
 

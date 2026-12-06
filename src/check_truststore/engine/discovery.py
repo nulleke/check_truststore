@@ -80,6 +80,7 @@ class NetworkResolver:
         self.verbosity: int = kwargs.get('verbosity', 0)
         self.debug: bool = kwargs.get('debug', False)
         self.processed_urls: Set[str] = set()
+        self._failed_hosts: Set[str] = set()
         self.no_cache: bool = kwargs.get('no_cache', False)
         self.max_workers: int = kwargs.get('max_workers', 5)
 
@@ -400,13 +401,18 @@ class NetworkResolver:
         Returns:
             bool: True if hostname maps correctly to target addresses, False otherwise.
         """
+        hostname: Optional[str] = None
         try:
             hostname = urlparse(url).hostname
             if not hostname:
                 return False
-            socket.gethostbyname(hostname)
+            if hostname in self._failed_hosts:
+                return False
+            socket.getaddrinfo(hostname, None)
             return True
         except (socket.gaierror, Exception):
+            if hostname:
+                self._failed_hosts.add(hostname)
             if self.debug and self.verbosity >= 3:
                 WARNING.log(_("DNS"), f"{_('Could not resolve host')}: {hostname}")
             return False
@@ -445,6 +451,8 @@ class NetworkResolver:
         try:
             crl_dp = cert.extensions.get_extension_for_oid(x509.ExtensionOID.CRL_DISTRIBUTION_POINTS)
             for dp in crl_dp.value:
+                if not dp.full_name:
+                    continue
                 for fullName in dp.full_name:
                     uri = fullName.value
                     if isinstance(uri, str) and uri.startswith("http"):
@@ -632,14 +640,14 @@ class NetworkResolver:
                     temp_crl = x509.load_der_x509_crl(f.read(), default_backend())
                     next_update = self._get_next_update(temp_crl)
 
-                    if next_update > datetime.now(timezone.utc):
+                    if next_update and next_update > datetime.now(timezone.utc):
                         if self.debug:
                             msg = _("Using cached CRL for")
                             INFO.log(_("CRL_CACHE"), f"{msg}: {urlparse(url).hostname}", label=_("CACHE"))
                         crl_data = temp_crl
 
             if crl_data is None:
-                if not self.online or url in self.processed_urls:
+                if not self.online:
                     return "UNKNOWN"
 
                 if not self._can_resolve(url):
@@ -665,7 +673,6 @@ class NetworkResolver:
                     WARNING.log(_("CRL_RESULT"), msg)
                 return "REVOKED"
 
-            self.processed_urls.add(url)
             return "GOOD"
 
         except Exception as e:
@@ -684,6 +691,7 @@ class NetworkResolver:
             cache_path (Path): File endpoint where the binary list is saved.
             content (bytes): Raw payload dataset containing valid X.509 CRL blocks.
         """
+        temp_path = None
         try:
             self.ocsp_cache.mkdir(parents=True, exist_ok=True)
             with tempfile.NamedTemporaryFile(dir=self.ocsp_cache, delete=False, suffix=".tmp") as tmp_file:
@@ -691,20 +699,27 @@ class NetworkResolver:
                 temp_path = tmp_file.name
             os.replace(temp_path, cache_path)
         except Exception as e:
+            if temp_path and os.path.exists(temp_path):
+                try:
+                    os.unlink(temp_path)
+                except Exception:
+                    pass
             if self.debug:
                 WARNING.log(_("CRL_CACHE"), f"{_('Could not save CRL to cache')}: {e}")
 
-    def _get_next_update(self, crl: x509.CertificateRevocationList) -> datetime:
+    def _get_next_update(self, crl: x509.CertificateRevocationList) -> Optional[datetime]:
         """Helper for cross-version cryptography compatibility for CRL next_update.
 
         Args:
             crl (x509.CertificateRevocationList): Target parsed exclusion registry.
 
         Returns:
-            datetime: Next scheduled modification timestamp localized to UTC.
+            Optional[datetime]: Next scheduled modification timestamp localized to UTC.
         """
         if hasattr(crl, 'next_update_utc'):
             return crl.next_update_utc
+        if crl.next_update is None:
+            return None
         return crl.next_update.replace(tzinfo=timezone.utc)
 
     def _is_effectively_root(self, cert: x509.Certificate) -> bool:

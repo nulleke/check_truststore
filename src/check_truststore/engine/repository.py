@@ -151,7 +151,7 @@ class CertificateRepository:
             raw_block = match.group(0)
             self.total_scanned_count += 1
 
-            if self.total_scanned_count >= MAX_CERTS_PER_RUN and not self.force:
+            if self.total_scanned_count > MAX_CERTS_PER_RUN and not self.force:
                 if self.debug:
                     name = source_path.name if source_path else "pem-data"
                     WARNING.log(name, _("Maximum certificate limit ({limit}) reached.").format(limit=MAX_CERTS_PER_RUN))
@@ -221,7 +221,7 @@ class CertificateRepository:
 
         for cert in pkcs7_certs:
             self.total_scanned_count += 1
-            if self.total_scanned_count >= MAX_CERTS_PER_RUN and not self.force:
+            if self.total_scanned_count > MAX_CERTS_PER_RUN and not self.force:
                 if self.debug:
                     WARNING.log(source_name, _("Maximum certificate limit ({limit}) reached. Stopping scan.").format(limit=MAX_CERTS_PER_RUN))
                 break
@@ -267,7 +267,11 @@ class CertificateRepository:
                     if path.suffix.lower() in ['.p7b', '.p7c'] or b"PKCS7" in content:
                         collected_certs.extend(self.add_pkcs7_data(content, source_path=path, is_system=is_system))
                     else:
-                        collected_certs.extend(self.add_pem_data(content, source_path=path, is_system=is_system))
+                        pem_certs = self.add_pem_data(content, source_path=path, is_system=is_system)
+                        if pem_certs or b"-----BEGIN " in content:
+                            collected_certs.extend(pem_certs)
+                        else:
+                            collected_certs.extend(self.add_der_data(content, source_path=path, is_system=is_system))
 
             except Exception as e:
                 if self.debug and not is_system:
