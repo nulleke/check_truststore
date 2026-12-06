@@ -5,9 +5,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: check_truststore 1.2.7\n"
+"Project-Id-Version: check_truststore 1.2.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 09:55+0100\n"
+"POT-Creation-Date: 2026-12-06 10:45+0100\n"
 "PO-Revision-Date: 2026-04-13 11:08+0200\n"
 "Last-Translator: Serge van Thillo <nulleke76@gmail.com>\n"
 "Language-Team: Dutch <vertaling@vrijschrift.org>\n"
@@ -469,18 +469,6 @@ msgstr "Maximale certificaatlimiet ({limit}) bereikt. Scan wordt gestopt."
 msgid "File too large ({size:.1f}MB)"
 msgstr "Bestand te groot ({size:.1f}MB)."
 
-#, python-brace-format
-msgid "Initiating TLS connection to {host}:{port}"
-msgstr "TLS-verbinding opzetten met {host}:{port}"
-
-#, python-brace-format
-msgid "Failed to fetch certificate from {host}"
-msgstr "Ophalen van certificaat van {host} mislukt"
-
-#, python-brace-format
-msgid "Thread crash while processing {host}"
-msgstr "Thread-crash tijdens het verwerken van {host}"
-
 msgid "Unknown JSON format or malformed structure."
 msgstr "Onbekend JSON-formaat of ongeldige structuur."
 
@@ -493,6 +481,18 @@ msgstr "Certificaat niet gevonden in {}"
 
 msgid "MISSING"
 msgstr "ONTBREEKT"
+
+#, python-brace-format
+msgid "Initiating TLS connection to {host}:{port}"
+msgstr "TLS-verbinding opzetten met {host}:{port}"
+
+#, python-brace-format
+msgid "Failed to fetch certificate from {host}"
+msgstr "Ophalen van certificaat van {host} mislukt"
+
+#, python-brace-format
+msgid "Thread crash while processing {host}"
+msgstr "Thread-crash tijdens het verwerken van {host}"
 
 msgid "Jinja2 Render Error"
 msgstr "Jinja2 Render-fout"
