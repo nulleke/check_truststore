@@ -65,7 +65,7 @@ class TrustStoreProvider:
                 return JsonInputProvider(self.stdin_content, is_raw_data=True, **self.options)
             if content_peek.startswith("<?xml") or "<nmaprun" in content_peek:
                 return XmlInputProvider(self.stdin_content, is_raw_data=True, **self.options)
-            if "BEGIN CERTIFICATE" in content_peek:
+            if any(marker in content_peek for marker in ("BEGIN CERTIFICATE", "BEGIN TRUSTED CERTIFICATE", "BEGIN PKCS7")):
                 return SingleFileInputProvider(self.stdin_content, is_raw_data=True, **self.options)
 
             yaml_keywords: List[str] = ["truststores:", "cert_src_dir:", "cert_chain:"]
@@ -82,6 +82,9 @@ class TrustStoreProvider:
 
             cli_inputs: List[str] = self.options.get("inputs", [])
             https_urls: List[str] = [i for i in cli_inputs if i.startswith(("https://", "http://"))]
+
+            if not https_urls:
+                https_urls = [target]
 
             return HttpsInputProvider(urls=https_urls, **self.options)
 

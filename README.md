@@ -852,4 +852,4 @@ This program is free software: you can redistribute it and/or modify it under th
 This project is licensed under the **LGPL-3.0-or-later** - see the [LICENSE](LICENSE) file for details.
 
 ---
-**Status**: Version: 1.2.7 | Development | **Logic validated for current system date**: Nov 1, 2026
+**Status**: Version: 1.2.8 | Stable | **Logic validated for current system date**: December 6, 2026

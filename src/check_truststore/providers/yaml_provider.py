@@ -147,7 +147,7 @@ class YamlInputProvider(BaseInputProvider):
         try:
             raw_content: str
             if self.is_raw_data:
-                raw_content = str(self.input_source)
+                raw_content = self.input_source.decode("utf-8") if isinstance(self.input_source, bytes) else str(self.input_source)
             elif isinstance(self.input_source, Path):
                 raw_content = self.input_source.read_text(encoding="utf-8")
             else:

@@ -83,7 +83,7 @@ class JsonInputProvider(BaseInputProvider):
             with open(path, "r", encoding="utf-8") as f:
                 content = json.load(f)
                 return content if isinstance(content, dict) else None
-        except (json.JSONDecodeError, PermissionError):
+        except (json.JSONDecodeError, OSError, UnicodeDecodeError):
             return None
 
     def get_groups(self) -> List[TrustStoreGroup]:
@@ -136,8 +136,8 @@ class JsonInputProvider(BaseInputProvider):
                 source_dir = candidate if candidate.exists() else raw_src_path.resolve()
 
             group_targets: List[Path] = []
-            for link in store.get("cert_chain", []):
-                filename = link.get("link")
+            for link in store.get("cert_chain") or []:
+                filename = link.get("link") if isinstance(link, dict) else link
                 if not filename:
                     continue
                 cert_path = source_dir / filename

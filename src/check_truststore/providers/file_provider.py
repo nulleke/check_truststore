@@ -76,10 +76,14 @@ class SingleFileInputProvider(BaseInputProvider):
             if isinstance(content, str):
                 content = content.encode('utf-8')
 
-            if b"PKCS7" in content or (not content.startswith(b"-----BEGIN") and len(content) > 100):
+            if b"-----BEGIN PKCS7-----" in content:
                 targets = self.repository.add_pkcs7_data(content, source_path=None)
-            else:
+            elif b"-----BEGIN " in content:
                 targets = self.repository.add_pem_data(content, source_path=None)
+            else:
+                targets = self.repository.add_pkcs7_data(content, source_path=None)
+                if not targets:
+                    targets = self.repository.add_der_data(content, source_path=None)
         else:
             path = Path(self.input_source)
             if path.is_file():

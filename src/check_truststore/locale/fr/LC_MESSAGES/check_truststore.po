@@ -4,9 +4,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: check_truststore 1.2.7\n"
+"Project-Id-Version: check_truststore 1.2.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 09:55+0100\n"
+"POT-Creation-Date: 2026-12-06 10:45+0100\n"
 "PO-Revision-Date: 2026-05-07 14:35+0200\n"
 "Last-Translator: Assistant\n"
 "Language-Team: fr\n"
@@ -473,18 +473,6 @@ msgstr "Limite maximale de certificats ({limit}) atteinte. Arrêt de l'analyse."
 msgid "File too large ({size:.1f}MB)"
 msgstr "Fichier trop volumineux ({size:.1f} Mo)"
 
-#, python-brace-format
-msgid "Initiating TLS connection to {host}:{port}"
-msgstr "Initialisation de la connexion TLS vers {host}:{port}"
-
-#, python-brace-format
-msgid "Failed to fetch certificate from {host}"
-msgstr "Échec de la récupération du certificat depuis {host}"
-
-#, python-brace-format
-msgid "Thread crash while processing {host}"
-msgstr "Crash du thread lors du traitement de {host}"
-
 msgid "Unknown JSON format or malformed structure."
 msgstr "Format JSON inconnu ou structure malformée."
 
@@ -497,6 +485,18 @@ msgstr "Certificat introuvable dans {}"
 
 msgid "MISSING"
 msgstr "MANQUANT"
+
+#, python-brace-format
+msgid "Initiating TLS connection to {host}:{port}"
+msgstr "Initialisation de la connexion TLS vers {host}:{port}"
+
+#, python-brace-format
+msgid "Failed to fetch certificate from {host}"
+msgstr "Échec de la récupération du certificat depuis {host}"
+
+#, python-brace-format
+msgid "Thread crash while processing {host}"
+msgstr "Crash du thread lors du traitement de {host}"
 
 msgid "Jinja2 Render Error"
 msgstr "Erreur de rendu Jinja2"
